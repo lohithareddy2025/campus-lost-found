@@ -1,6 +1,6 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const Claim = require('../models/claim');
+const Claim = require('../models/Claim');
 const Item = require('../models/item');
 const { protect } = require('../middleware/auth');
 

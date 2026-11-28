@@ -2,9 +2,9 @@ require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-const User = require('./models/user');
+const User = require('./models/User');
 const Item = require('./models/item');
-const Claim = require('./models/claim');
+const Claim = require('./models/Claim');
 
 const DEMO_EMAILS = ['student@campus.edu', 'admin@campus.edu'];
 
