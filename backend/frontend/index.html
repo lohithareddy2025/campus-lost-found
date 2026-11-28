@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campus Lost &amp; Found</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,sans-serif;background:#f5f7fc;color:#15213b;font-size:15px}
+header{background:#2f5bd7;color:#fff;padding:12px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:600}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;font-family:inherit}
+nav button.on{background:#fff;color:#2f5bd7}
+main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
+.card{background:#fff;border:1px solid #e3e8f3;border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 12px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid #e3e8f3;border-radius:8px;font-family:inherit;font-size:14px;margin-bottom:9px}
+button.p{background:#2f5bd7;color:#fff;border:0;padding:9px 15px;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit}
+button.g{background:#fff;color:#2f5bd7;border:1px solid #e3e8f3;padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit}
+button.d{background:#fff;color:#d93b3b;border:1px solid #f3c9c9;padding:7px 12px;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.item{background:#fff;border:1px solid #e3e8f3;border-radius:12px;padding:14px}
+.item p{font-size:13px;color:#6b7793;margin:6px 0 10px;line-height:1.45}
+.pill{font-size:11px;font-weight:700;text-transform:uppercase;padding:3px 8px;border-radius:99px;display:inline-block}
+.lost{background:#fdeaea;color:#d93b3b}.found{background:#e6f7ee;color:#149a5b}
+.open{background:#fff4dd;color:#c98a00}.resolved{background:#e6f7ee;color:#149a5b}.claimed{background:#eef2fd;color:#2f5bd7}
+.pending{background:#fff4dd;color:#c98a00}.approved{background:#e6f7ee;color:#149a5b}.rejected{background:#fdeaea;color:#d93b3b}
+small{color:#6b7793;font-size:12px}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px}
+@media(max-width:800px){.filters{grid-template-columns:1fr 1fr}}
+.hide{display:none}
+#toast{padding:10px 13px;border-radius:8px;margin-bottom:12px;display:none;font-size:13.5px}
+#toast.ok{background:#e6f7ee;color:#0f6b40;display:block}
+#toast.err{background:#fdeaea;color:#a52121;display:block}
+.empty{text-align:center;color:#6b7793;padding:34px;border:1px dashed #e3e8f3;border-radius:12px;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>Campus Lost &amp; Found</h1>
+  <nav id="nav">
+    <button data-v="home" class="on" onclick="go('home')">Home</button>
+    <button data-v="report" onclick="go('report')">Report item</button>
+    <button data-v="claims" onclick="go('claims')">Claims</button>
+  </nav>
+  <div style="flex:1"></div>
+  <div id="who" style="font-size:13px"></div>
+</header>
+
+<main>
+  <div id="toast"></div>
+
+  <section id="v-auth" class="hide">
+    <div class="card" style="max-width:420px;margin:0 auto">
+      <h2>Log in</h2>
+      <input id="lemail" type="email" placeholder="Email">
+      <input id="lpass" type="password" placeholder="Password">
+      <button class="p" onclick="login()">Log in</button>
+      <hr style="border:0;border-top:1px solid #e3e8f3;margin:16px 0">
+      <h2>Create account</h2>
+      <input id="rname" placeholder="Full name">
+      <input id="remail" type="email" placeholder="Email">
+      <input id="rpass" type="password" placeholder="Password (6+ characters)">
+      <button class="g" onclick="register()">Register</button>
+      <p><small>Demo: student@campus.edu / student123</small></p>
+    </div>
+  </section>
+
+  <section id="v-home">
+    <div class="card">
+      <div class="filters">
+        <input id="q" placeholder="Search wallet, ID card, keys..." oninput="loadItems()">
+        <select id="ftype" onchange="loadItems()">
+          <option value="All">All listings</option>
+          <option value="lost">Lost only</option>
+          <option value="found">Found only</option>
+        </select>
+        <select id="fcat" onchange="loadItems()">
+          <option>All</option><option>Electronics</option><option>ID Cards</option>
+          <option>Books &amp; Notes</option><option>Accessories</option><option>Clothing</option><option>Other</option>
+        </select>
+        <select id="fsort" onchange="loadItems()">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </div>
+    </div>
+    <div id="items" class="grid"></div>
+  </section>
+
+  <section id="v-report" class="hide">
+    <div class="card" style="max-width:640px">
+      <h2>Report a lost or found item</h2>
+      <input id="t" placeholder="Title (e.g. Black leather wallet)">
+      <select id="ty"><option value="lost">Lost</option><option value="found">Found</option></select>
+      <select id="cat">
+        <option>Electronics</option><option>ID Cards</option><option>Books &amp; Notes</option>
+        <option>Accessories</option><option>Clothing</option><option>Other</option>
+      </select>
+      <input id="loc" placeholder="Location (e.g. Library 2nd floor)">
+      <input id="dt" type="date">
+      <textarea id="desc" placeholder="Description: colour, contents, marks"></textarea>
+      <input id="img" placeholder="Image URL (optional)">
+      <button class="p" onclick="reportItem()">Submit report</button>
+    </div>
+  </section>
+
+  <section id="v-claims" class="hide">
+    <h2>Claims</h2>
+    <div id="claims"></div>
+  </section>
+</main>
+
+<script>
+const API = window.location.origin;
+let token = localStorage.getItem('token') || '';
+let user = JSON.parse(localStorage.getItem('user') || 'null');
+
+const el = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const date = d => { const x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); };
+const oid = r => r && r._id ? r._id : r;
+
+function toast(msg, kind = 'ok') {
+  const t = el('toast');
+  t.textContent = msg;
+  t.className = kind;
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = ''; }, 5000);
+}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(API + path, Object.assign({}, opts, { headers }));
+  let data = null;
+  try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error((data && data.message) || 'Request failed');
+  return data;
+}
+
+function paintUser() {
+  if (user) {
+    el('who').innerHTML = esc(user.name) + ' · ' + esc(user.role) +
+      ' <button class="g" onclick="logout()">Log out</button>';
+  } else {
+    el('who').innerHTML = '<button class="g" onclick="go(\'auth\')">Log in</button>';
+  }
+}
+
+function go(view) {
+  ['auth','home','report','claims'].forEach(v => {
+    const sec = el('v-' + v);
+    if (sec) sec.classList.toggle('hide', v !== view);
+  });
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+  if (view === 'home') loadItems();
+  if (view === 'claims') loadClaims();
+}
+
+async function login() {
+  try {
+    const d = await api('/api/auth/login', { method:'POST', body: JSON.stringify({
+      email: el('lemail').value.trim(), password: el('lpass').value }) });
+    token = d.token; user = d.user;
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(user));
+    paintUser(); go('home');
+    toast('Logged in as ' + user.name);
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function register() {
+  try {
+    await api('/api/auth/register', { method:'POST', body: JSON.stringify({
+      name: el('rname').value.trim(),
+      email: el('remail').value.trim(),
+      password: el('rpass').value }) });
+    el('lemail').value = el('remail').value;
+    el('lpass').value = el('rpass').value;
+    await login();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+function logout() {
+  token = ''; user = null;
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  paintUser(); go('home');
+  toast('Logged out');
+}
+
+async function loadItems() {
+  const box = el('items');
+  box.innerHTML = '<div class="empty">Loading listings...</div>';
+  try {
+    const p = new URLSearchParams();
+    if (el('q').value.trim()) p.set('search', el('q').value.trim());
+    if (el('ftype').value !== 'All') p.set('type', el('ftype').value);
+    if (el('fcat').value !== 'All') p.set('category', el('fcat').value);
+    p.set('sort', el('fsort').value);
+    const items = await api('/api/items?' + p.toString());
+    if (!items.length) { box.innerHTML = '<div class="empty">No items match this search.</div>'; return; }
+    box.innerHTML = items.map(i => {
+      const mine = user && String(oid(i.reportedBy)) === String(user.id);
+      const canClaim = user && !mine && i.status === 'open';
+      return '<div class="item">' +
+        '<span class="pill ' + esc(i.type) + '">' + esc(i.type) + '</span> ' +
+        '<span class="pill ' + esc(i.status) + '">' + esc(i.status) + '</span>' +
+        '<h3 style="margin:8px 0 4px;font-size:15px">' + esc(i.title) + '</h3>' +
+        '<p>' + esc(i.description) + '</p>' +
+        '<small>' + esc(i.category) + ' · ' + esc(i.location) + '<br>' +
+        'Date: ' + date(i.date) + '</small>' +
+        (canClaim ? '<div style="margin-top:10px"><button class="p" onclick="claim(\'' + i._id + '\')">Claim this item</button></div>' : '') +
+      '</div>';
+    }).join('');
+  } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+
+async function reportItem() {
+  if (!token) { go('auth'); return toast('Log in first', 'err'); }
+  try {
+    const body = {
+      title: el('t').value.trim(), type: el('ty').value, category: el('cat').value,
+      location: el('loc').value.trim(), date: el('dt').value,
+      description: el('desc').value.trim(), imageUrl: el('img').value.trim() || undefined
+    };
+    if (!body.title || !body.location || !body.date || !body.description) {
+      return toast('Title, description, location and date are required', 'err');
+    }
+    const d = await api('/api/items', { method:'POST', body: JSON.stringify(body) });
+    toast(d.duplicateAlert || 'Item reported successfully', d.duplicateAlert ? 'err' : 'ok');
+    el('t').value = ''; el('desc').value = ''; el('loc').value = ''; el('img').value = '';
+    go('home');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function claim(id) {
+  if (!token) { go('auth'); return toast('Log in first', 'err'); }
+  const proof = prompt('Why is this yours? Describe contents, marks or serial number:');
+  if (!proof) return;
+  try {
+    await api('/api/claims', { method:'POST', body: JSON.stringify({ itemId: id, proofDescription: proof }) });
+    toast('Claim submitted for review');
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function loadClaims() {
+  const box = el('claims');
+  if (!token) { box.innerHTML = '<div class="empty">Log in to see claims.</div>'; return; }
+  box.innerHTML = '<div class="empty">Loading...</div>';
+  try {
+    const claims = await api('/api/claims');
+    if (!claims.length) { box.innerHTML = '<div class="empty">No claims yet.</div>'; return; }
+    box.innerHTML = claims.map(c => {
+      const title = c.item && c.item.title ? esc(c.item.title) : 'Item removed';
+      const who = c.claimant && c.claimant.name ? esc(c.claimant.name) : 'Unknown';
+      const isOwner = c.item && c.item.reportedBy &&
+        String(oid(c.item.reportedBy)) === String(user.id);
+      const canReview = user && (user.role === 'admin' || isOwner) && c.status === 'pending';
+      return '<div class="card">' +
+        '<span class="pill ' + esc(c.status) + '">' + esc(c.status) + '</span>' +
+        '<h3 style="margin:8px 0 5px;font-size:15px">' + title + '</h3>' +
+        '<p style="margin:0;color:#6b7793;font-size:13.5px">Claimed by ' + who + ' — ' + esc(c.proofDescription) + '</p>' +
+        (canReview ? '<div style="margin-top:10px">' +
+          '<button class="p" onclick="review(\'' + c._id + '\',\'approved\')">Approve</button> ' +
+          '<button class="d" onclick="review(\'' + c._id + '\',\'rejected\')">Reject</button></div>' : '') +
+      '</div>';
+    }).join('');
+  } catch (e) { box.innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
+}
+
+async function review(id, status) {
+  try {
+    await api('/api/claims/' + id, { method:'PATCH', body: JSON.stringify({ status }) });
+    toast('Claim ' + status);
+    loadClaims();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+el('dt').value = new Date().toISOString().slice(0, 10);
+paintUser();
+go('home');
+</script>
+</body>
+</html>
